@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Result — {{ exam.name }} — OraSpark{% endblock %}
+{% block nav %}{% endblock %}
+{% block content %}
+<div class="card" style="max-width: 720px; margin: 20px auto;">
+  <div style="text-align:center;">
+    <h2 style="color: var(--orange); margin-bottom: 4px;">{{ exam.name }}</h2>
+    <p class="muted" style="margin: 0;">Candidate: <strong>{{ result.email }}</strong></p>
+  </div>
+
+  <div class="result-badge {{ 'passed' if result.passed else 'failed' }}">
+    {{ 'PASSED' if result.passed else 'FAILED' }}
+  </div>
+
+  <div class="score-big">{{ '%.1f'|format(result.score) }}%</div>
+  <div class="score-sub">{{ result.correct }} correct out of {{ result.total }}</div>
+  <div class="score-sub" style="margin-top: 4px;">Pass mark: {{ exam.pass_mark }}%</div>
+</div>
+
+<h2 style="margin-top: 24px;">Review</h2>
+<p class="muted">Correct answer in green, your wrong answer in red.</p>
+
+{% for r in result.review %}
+<div class="review-q {{ 'right' if r.is_right else 'wrong' }}">
+  {% if r.domain %}<div class="q-domain">Domain: {{ r.domain }}</div>{% endif %}
+  <div style="font-size: 15px; margin-bottom: 10px;">
+    <strong>Q{{ r.index + 1 }}.</strong> {{ r.text }}
+  </div>
+  {% for letter, text in r.options %}
+    {% set cls = '' %}
+    {% if letter == r.correct_answer %}{% set cls = 'correct' %}
+    {% elif letter == r.user_answer %}{% set cls = 'your-wrong' %}
+    {% endif %}
+    <div class="review-opt {{ cls }}"><strong>{{ letter }})</strong> {{ text }}</div>
+  {% endfor %}
+  <div class="review-summary">
+    Your answer: <strong>{{ r.user_answer or '(none)' }}</strong>  &nbsp;|&nbsp;  Correct: <strong>{{ r.correct_answer }}</strong>
+  </div>
+</div>
+{% endfor %}
+
+<div style="text-align: center; margin: 30px 0;">
+  <a class="btn secondary" href="{{ url_for('index') }}">Done</a>
+</div>
+{% endblock %}

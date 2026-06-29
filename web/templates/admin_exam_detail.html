@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}{{ exam.name }} — OraSpark{% endblock %}
+{% block content %}
+<div style="display:flex; justify-content:space-between; align-items:center;">
+  <h1>{{ exam.name }}</h1>
+  <div style="display:flex; gap:8px;">
+    <a class="btn" href="{{ url_for('admin_exam_edit', token=exam.token) }}">Edit</a>
+    <form method="post" action="{{ url_for('admin_exam_delete', token=exam.token) }}"
+          onsubmit="return confirm('Delete this exam and all its attempts?');" style="margin:0;">
+      <button type="submit" class="btn danger">Delete</button>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Settings</h2>
+  <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap: 12px;">
+    <div><div class="muted">Questions in pool</div><strong>{{ question_count }}</strong></div>
+    <div><div class="muted">Per attempt</div><strong>{{ exam.num_questions if exam.num_questions else 'all' }}</strong></div>
+    <div><div class="muted">Time limit</div><strong>{{ exam.time_minutes }} min</strong></div>
+    <div><div class="muted">Pass mark</div><strong>{{ exam.pass_mark }}%</strong></div>
+  </div>
+  {% if exam.allowed_emails %}
+  <div style="margin-top:16px;">
+    <div class="muted">Allowed candidate emails</div>
+    <pre style="background:var(--navy); padding:10px; border-radius:6px; font-size:12px; color:var(--text); margin-top:4px;">{{ exam.allowed_emails }}</pre>
+  </div>
+  {% else %}
+  <p class="muted" style="margin-top:14px;">Open access — anyone with the link can take it.</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>Shareable link</h2>
+  <p class="muted">Send this link to your candidates. Each one enters their name to start.</p>
+  <div class="share-box">
+    <input type="text" id="shareUrl" value="{{ share_url }}" readonly onclick="this.select();">
+    <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('shareUrl').value); this.textContent='Copied!';">Copy</button>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Attempts ({{ attempts|length }})</h2>
+  {% if attempts %}
+  <table>
+    <thead>
+      <tr><th>Email</th><th>Score</th><th>Result</th><th>Duration</th><th>Submitted</th></tr>
+    </thead>
+    <tbody>
+      {% for a in attempts %}
+      <tr>
+        <td><strong>{{ a.student_email }}</strong></td>
+        <td>{{ '%.1f'|format(a.score) }}% ({{ a.correct }}/{{ a.total }})</td>
+        <td>{% if a.passed %}<span class="badge ok">PASSED</span>{% else %}<span class="badge bad">FAILED</span>{% endif %}</td>
+        <td>{{ (a.duration_seconds // 60) }}m {{ (a.duration_seconds % 60) }}s</td>
+        <td class="muted">{{ a.submitted_at[:16].replace('T', ' ') }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">No attempts yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

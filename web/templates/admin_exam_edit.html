@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ exam.name }} — OraSpark{% endblock %}
+{% block content %}
+<h1>Edit exam</h1>
+<p class="muted">Update settings. Re-upload the PDF only if you want to replace the questions ({{ question_count }} currently parsed).</p>
+
+<form method="post" enctype="multipart/form-data" class="card" style="max-width: 720px; margin-top: 14px;">
+  <label>Exam name</label>
+  <input type="text" name="name" required value="{{ exam.name }}">
+
+  <label>Replace PDF <span class="muted">(optional — leave empty to keep current {{ question_count }} questions)</span></label>
+  <input type="file" name="pdf" accept="application/pdf">
+  {% if exam.pdf_filename %}
+    <div class="muted" style="margin-top:4px; font-size:12px;">Current: {{ exam.pdf_filename }}</div>
+  {% endif %}
+
+  <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px;">
+    <div>
+      <label>Time limit (minutes)</label>
+      <input type="number" name="time_minutes" value="{{ exam.time_minutes }}" min="1" max="600" required>
+    </div>
+    <div>
+      <label>Pass mark (%)</label>
+      <input type="number" name="pass_mark" value="{{ exam.pass_mark }}" min="1" max="100" required>
+    </div>
+    <div>
+      <label>Number of questions <span class="muted">(0 = all)</span></label>
+      <input type="number" name="num_questions" value="{{ exam.num_questions }}" min="0">
+    </div>
+  </div>
+
+  <div class="checkbox-row">
+    <input type="checkbox" name="shuffle" id="shuffle" {% if exam.shuffle %}checked{% endif %}>
+    <label for="shuffle" style="margin: 0;">Shuffle question order</label>
+  </div>
+
+  <label>Allowed candidate emails <span class="muted">(one per line, leave empty for open access)</span></label>
+  <textarea name="allowed_emails" style="min-height: 120px;">{{ exam.allowed_emails }}</textarea>
+
+  <div style="margin-top: 24px; display: flex; gap: 10px;">
+    <button type="submit">Save changes</button>
+    <a class="btn secondary" href="{{ url_for('admin_exam_detail', token=exam.token) }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

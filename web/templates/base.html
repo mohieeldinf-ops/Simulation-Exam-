@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}OraSpark Exam{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  {% if not hide_chrome %}
+  <header class="brand">
+    <img src="{{ url_for('serve_logo') }}" alt="OraSpark" class="logo"
+         onerror="this.style.display='none'">
+    <div class="titles">
+      <div class="name">OraSpark</div>
+      <div class="tag">Exam Preparation Platform</div>
+    </div>
+    <div class="spacer"></div>
+    {% block nav %}
+      {% if session.get('is_admin') %}
+        <a class="nav" href="{{ url_for('admin_dashboard') }}">Dashboard</a>
+        <a class="nav" href="{{ url_for('admin_logout') }}">Logout</a>
+      {% endif %}
+    {% endblock %}
+  </header>
+  {% endif %}
+
+  <main>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in messages %}
+        <div class="flash {{ cat }}">{{ msg }}</div>
+      {% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="brand">
+    OraSpark &nbsp;•&nbsp; oraspark.com
+  </footer>
+</body>
+</html>

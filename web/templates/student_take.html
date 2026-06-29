@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}{{ exam.name }} — OraSpark{% endblock %}
+{% block nav %}{% endblock %}
+{% block content %}
+<div class="exam-bar">
+  <div class="left">
+    <div>
+      <div style="font-weight: 700;">{{ exam.name }}</div>
+      <div class="counter">Candidate: {{ state.email }}</div>
+    </div>
+  </div>
+  <div style="text-align: right;">
+    <div class="timer" id="timer">--:--</div>
+    <div class="counter" id="counter">Question 1 of {{ state.questions|length }}</div>
+  </div>
+</div>
+
+<div id="qContainer"></div>
+
+<div class="nav-row">
+  <button type="button" class="btn secondary" id="btnPrev">« Previous</button>
+  <div class="right">
+    <button type="button" class="btn" id="btnNext">Next »</button>
+    <button type="button" class="btn danger" id="btnSubmit">Submit Exam</button>
+  </div>
+</div>
+
+<script>
+  const QUESTIONS = {{ state.questions|tojson }};
+  const TOTAL = QUESTIONS.length;
+  const TIME_LIMIT = {{ exam.time_minutes }} * 60;
+  const SUBMIT_URL = "{{ url_for('student_submit', token=exam.token) }}";
+
+  let current = 0;
+  const answers = {};
+  let timeLeft = TIME_LIMIT;
+  let timerId = null;
+  let submitted = false;
+
+  function render() {
+    const q = QUESTIONS[current];
+    const sel = answers[current] || "";
+    const opts = q.options.map(([letter, text]) => `
+      <label class="option ${sel === letter ? 'selected' : ''}">
+        <input type="radio" name="opt" value="${letter}" ${sel === letter ? 'checked' : ''}>
+        <strong>${letter})</strong> ${escapeHtml(text)}
+      </label>
+    `).join('');
+    document.getElementById('qContainer').innerHTML = `
+      <div class="q-card">
+        ${q.domain ? `<div class="q-domain">Domain: ${escapeHtml(q.domain)}</div>` : ''}
+        <div class="q-text"><strong>Q${current + 1}.</strong> ${escapeHtml(q.text)}</div>
+        ${opts}
+      </div>
+    `;
+    document.getElementById('counter').textContent = `Question ${current + 1} of ${TOTAL}`;
+    document.getElementById('btnPrev').disabled = current === 0;
+    document.getElementById('btnNext').disabled = current === TOTAL - 1;
+    document.querySelectorAll('input[name=opt]').forEach(el => {
+      el.addEventListener('change', () => {
+        answers[current] = el.value;
+        render();
+      });
+    });
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function tick() {
+    const m = String(Math.floor(timeLeft / 60)).padStart(2, '0');
+    const s = String(timeLeft % 60).padStart(2, '0');
+    const t = document.getElementById('timer');
+    t.textContent = `${m}:${s}`;
+    t.classList.toggle('danger', timeLeft <= 60);
+    if (timeLeft <= 0) {
+      submit(true);
+      return;
+    }
+    timeLeft -= 1;
+    timerId = setTimeout(tick, 1000);
+  }
+
+  async function submit(auto) {
+    if (submitted) return;
+    if (!auto) {
+      const unanswered = TOTAL - Object.keys(answers).length;
+      const msg = unanswered ? `${unanswered} unanswered question(s). Submit anyway?` : 'Submit your exam?';
+      if (!confirm(msg)) return;
+    }
+    submitted = true;
+    clearTimeout(timerId);
+    const stringified = {};
+    for (const k of Object.keys(answers)) stringified[String(k)] = answers[k];
+    const res = await fetch(SUBMIT_URL, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({answers: stringified}),
+    });
+    const data = await res.json();
+    if (data.redirect) window.location.href = data.redirect;
+  }
+
+  document.getElementById('btnPrev').addEventListener('click', () => { if (current > 0) { current--; render(); }});
+  document.getElementById('btnNext').addEventListener('click', () => { if (current < TOTAL - 1) { current++; render(); }});
+  document.getElementById('btnSubmit').addEventListener('click', () => submit(false));
+  window.addEventListener('beforeunload', e => { if (!submitted) { e.preventDefault(); e.returnValue = ''; }});
+
+  render();
+  tick();
+</script>
+{% endblock %}

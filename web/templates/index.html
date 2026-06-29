@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card" style="text-align: center; padding: 60px 30px;">
+  <h1>Welcome to OraSpark Exam Platform</h1>
+  <p class="muted" style="font-size: 15px; margin: 14px 0 28px;">
+    To take an exam, use the unique link provided by your instructor.
+  </p>
+  <a class="btn secondary" href="{{ url_for('admin_login') }}">Admin login</a>
+</div>
+{% endblock %}
